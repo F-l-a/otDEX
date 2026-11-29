@@ -749,7 +749,7 @@
         <label class="file-drop" id="dropDex">
           <input type="file" id="fileDex" accept=".json,application/json" />
           <strong>Click or drag DEX.json to override</strong>
-          <p>(monster.json dump obtained from the game: settings > Utilities > Dump Moddable Resources > Pokédex Data)</p>
+          <p>(monster.json dump obtained from the game: settings - Utilities - Dump Moddable Resources - Pokédex Data)</p>
           <div class="file-status" id="statusDex">Loading default DEX.json from repository...</div>
         </label>
       </div>
@@ -759,7 +759,7 @@
         <label class="file-drop" id="dropPc">
           <input type="file" id="filePc" accept=".json,application/json" />
           <strong>Click or drag PC.json here</strong>
-          <p>(monster.json dump obtained from the game: settings > Utilities > Dump Moddable Resources > Possessed Pokémon)</p>
+          <p>(monster.json dump obtained from the game: settings - Utilities - Dump Moddable Resources - Possessed Pokémon)</p>
           <div class="file-status" id="statusPc">No file selected</div>
         </label>
       </div>
@@ -1067,6 +1067,7 @@
 
     let registeredSet = new Set();     // Set<speciesNameLower> marked as registered in Pokédex
     let pcOwnedSpeciesSet = new Set(); // Set<speciesNameLower> owned in PC.json with matching OT (mandatory registered)
+    let lastSyncedOt = null;           // Tracks the OT currently reflected in the Pokédex grid
 
     let calcLogs = [];                 // Logs produced by runCalculation()
     let importLogs = [];               // Persistent logs produced by Pokédex grid imports
@@ -1238,7 +1239,7 @@
       document.getElementById("resultsSection").classList.remove("hidden");
 
       if (rawPcEntries) {
-        enforcePcOwnedInDex(!hasCalculated);
+        enforcePcOwnedInDex(!hasCalculated, false);
         if (hasCalculated) {
           runCalculation(false);
         }
@@ -1353,7 +1354,10 @@
         updateControlsState();
 
         if (dexMap) {
-          enforcePcOwnedInDex(true);
+          enforcePcOwnedInDex(true, false);
+          if (hasCalculated) {
+            runCalculation(false);
+          }
         }
       } catch (err) {
         rawPcEntries = null;
@@ -1370,32 +1374,42 @@
     // =========================================================================
     // 4. 12-COLUMN POKÉDEX GRID LOGIC (INVARIANT: OT-OWNED IN PC = REGISTERED)
     // =========================================================================
-    function enforcePcOwnedInDex(notify = false) {
+    function enforcePcOwnedInDex(notify = false, forceReset = false) {
       if (!dexMap) return;
       const targetOt = otInput.value.trim();
+      const otChanged = lastSyncedOt !== null && lastSyncedOt !== targetOt;
+
+      if (forceReset || otChanged) {
+        // When OT changes, wipe all previous registrations so the new OT's Pokédex starts clean
+        registeredSet.clear();
+      } else {
+        // Remove entries that were only registered due to a previous PC state
+        for (const oldPcKey of pcOwnedSpeciesSet) {
+          registeredSet.delete(oldPcKey);
+        }
+      }
+
       pcOwnedSpeciesSet.clear();
 
-      let newlyAdded = 0;
       if (rawPcEntries && targetOt) {
         for (const p of rawPcEntries) {
-          if (p.ot === targetOt && p.species_name) {
+          if ((p.ot || "").trim() === targetOt && p.species_name) {
             const key = p.species_name.toLowerCase();
             if (dexMap.has(key)) {
               pcOwnedSpeciesSet.add(key);
-              if (!registeredSet.has(key)) {
-                registeredSet.add(key);
-                newlyAdded++;
-              }
+              registeredSet.add(key);
             }
           }
         }
       }
 
+      lastSyncedOt = targetOt;
       renderDexGrid();
 
       if (notify) {
+        const resetNote = (forceReset || otChanged) ? " (Pokédex recalculated from scratch for new OT)" : "";
         showBanner(
-          `Pokédex Grid synced with PC.json (OT "${targetOt}"): ${formatNum(pcOwnedSpeciesSet.size)} owned species locked as registered (${formatNum(newlyAdded)} newly added).`,
+          `Pokédex Grid synced with PC.json (OT "${targetOt}")${resetNote}: ${formatNum(pcOwnedSpeciesSet.size)} owned species locked as registered.`,
           "success"
         );
       }
@@ -1742,12 +1756,22 @@
       }
     });
 
-    otInput.addEventListener("change", () => {
-      if (dexMap && rawPcEntries) {
-        enforcePcOwnedInDex(false);
+    function handleOtChange() {
+      if (!dexMap) return;
+      const targetOt = otInput.value.trim();
+      if (lastSyncedOt !== null && lastSyncedOt !== targetOt) {
+        enforcePcOwnedInDex(true, true);
         if (hasCalculated) {
           runCalculation(false);
         }
+      }
+    }
+
+    otInput.addEventListener("change", handleOtChange);
+    otInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        handleOtChange();
       }
     });
 
@@ -1850,15 +1874,19 @@
         return;
       }
 
-      enforcePcOwnedInDex(false);
+      enforcePcOwnedInDex(false, false);
 
       try {
         const results = [];
         const logs = [];
 
-        const owned = rawPcEntries.filter((p) => p.ot === targetOt);
+        const owned = rawPcEntries.filter((p) => (p.ot || "").trim() === targetOt);
 
         if (owned.length === 0) {
+          lastResults = [];
+          calcLogs = [];
+          hasCalculated = true;
+          updateDashboard(false);
           showBanner(`No Pokémon found in PC.json with OT "${targetOt}".`, "error");
           return;
         }
