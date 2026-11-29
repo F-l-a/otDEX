@@ -1,0 +1,2441 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pokédex Completion EXP Calculator</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --surface-2: #273549;
+      --border: #334155;
+      --text: #f1f5f9;
+      --text-muted: #94a3b8;
+      --primary: #38bdf8;
+      --primary-hover: #0ea5e9;
+      --accent: #a78bfa;
+      --success: #34d399;
+      --warning: #fbbf24;
+      --danger: #f87171;
+      --yen: #facc15;
+      --radius: 10px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      padding: 24px;
+    }
+
+    .container {
+      max-width: 1460px;
+      margin: 0 auto;
+    }
+
+    header {
+      margin-bottom: 24px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 16px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+    }
+
+    header h1 {
+      font-size: 1.6rem;
+      font-weight: 700;
+      color: var(--primary);
+    }
+
+    header p {
+      color: var(--text-muted);
+      font-size: 0.92rem;
+    }
+
+    .controls-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+      gap: 16px;
+      margin-bottom: 20px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+    }
+
+    .card h2 {
+      font-size: 1rem;
+      margin-bottom: 10px;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .file-drop {
+      border: 2px dashed var(--border);
+      border-radius: 8px;
+      padding: 14px;
+      text-align: center;
+      cursor: pointer;
+      transition: border-color 0.2s, background 0.2s;
+      display: block;
+    }
+
+    .file-drop:hover, .file-drop.dragover {
+      border-color: var(--primary);
+      background: rgba(56, 189, 248, 0.06);
+    }
+
+    .file-drop input[type="file"] {
+      display: none;
+    }
+
+    .file-status {
+      margin-top: 8px;
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      word-break: break-word;
+    }
+
+    .file-status.loaded {
+      color: var(--success);
+    }
+
+    .config-row {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    label.inline-label {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      display: block;
+      margin-bottom: 4px;
+    }
+
+    input[type="text"], input[type="number"], select {
+      width: 100%;
+      padding: 9px 12px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 0.95rem;
+    }
+
+    input[type="text"]:focus, input[type="number"]:focus, select:focus {
+      outline: none;
+      border-color: var(--primary);
+    }
+
+    .btn-group {
+      display: flex;
+      gap: 10px;
+      margin-top: 8px;
+      flex-wrap: wrap;
+    }
+
+    button {
+      padding: 9px 14px;
+      border-radius: 6px;
+      border: none;
+      font-weight: 600;
+      font-size: 0.9rem;
+      cursor: pointer;
+      transition: opacity 0.15s, background 0.15s, border-color 0.15s;
+    }
+
+    button:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .btn-xs {
+      padding: 4px 8px;
+      font-size: 0.75rem;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: #0f172a;
+      flex: 1;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--primary-hover);
+    }
+
+    .btn-success {
+      background: var(--success);
+      color: #0f172a;
+    }
+
+    .btn-success:hover:not(:disabled) {
+      filter: brightness(1.08);
+    }
+
+    .btn-warning {
+      background: var(--warning);
+      color: #0f172a;
+    }
+
+    .btn-warning:hover:not(:disabled) {
+      filter: brightness(1.08);
+    }
+
+    .btn-secondary {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+
+    .btn-secondary:hover:not(:disabled) {
+      background: #334155;
+    }
+
+    .btn-danger-outline {
+      background: transparent;
+      color: var(--danger);
+      border: 1px solid rgba(248, 113, 113, 0.45);
+    }
+
+    .btn-danger-outline:hover:not(:disabled) {
+      background: rgba(248, 113, 113, 0.12);
+    }
+
+    .btn-preset {
+      padding: 5px 10px;
+      font-size: 0.8rem;
+      background: var(--bg);
+      color: var(--text-muted);
+      border: 1px solid var(--border);
+    }
+
+    .btn-preset:hover {
+      border-color: var(--yen);
+      color: var(--yen);
+    }
+
+    .status-banner {
+      display: none;
+      padding: 12px 16px;
+      border-radius: 8px;
+      margin-bottom: 20px;
+      font-size: 0.92rem;
+      background: rgba(56, 189, 248, 0.12);
+      border: 1px solid var(--primary);
+      color: var(--primary);
+    }
+
+    .status-banner.success {
+      background: rgba(52, 211, 153, 0.12);
+      border-color: var(--success);
+      color: var(--success);
+    }
+
+    .status-banner.error {
+      background: rgba(248, 113, 113, 0.12);
+      border-color: var(--danger);
+      color: var(--danger);
+    }
+
+    /* KPI Cards */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 16px;
+      margin-bottom: 20px;
+    }
+
+    .kpi-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+    }
+
+    .kpi-title {
+      font-size: 0.82rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+    }
+
+    .kpi-value {
+      font-size: 1.75rem;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .kpi-sub {
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      margin-top: 4px;
+    }
+
+    .kpi-primary .kpi-value { color: var(--primary); }
+    .kpi-accent .kpi-value { color: var(--accent); }
+    .kpi-success .kpi-value { color: var(--success); }
+    .kpi-warning .kpi-value { color: var(--warning); }
+
+    /* Pokéyen Conversion Section */
+    .yen-card {
+      background: var(--surface);
+      border: 1px solid rgba(250, 204, 21, 0.45);
+      border-radius: var(--radius);
+      padding: 18px;
+      margin-bottom: 24px;
+      display: grid;
+      grid-template-columns: minmax(250px, 320px) 1fr;
+      gap: 20px;
+      align-items: center;
+    }
+
+    @media (max-width: 860px) {
+      .yen-card {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .yen-rate-box {
+      border-right: 1px solid var(--border);
+      padding-right: 20px;
+    }
+
+    @media (max-width: 860px) {
+      .yen-rate-box {
+        border-right: none;
+        border-bottom: 1px solid var(--border);
+        padding-right: 0;
+        padding-bottom: 16px;
+      }
+    }
+
+    .yen-rate-box h2 {
+      font-size: 1rem;
+      color: var(--yen);
+      margin-bottom: 8px;
+    }
+
+    .rate-input-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .rate-input-row input {
+      font-weight: 700;
+      color: var(--yen);
+      border-color: rgba(250, 204, 21, 0.4);
+    }
+
+    .rate-unit {
+      font-size: 0.88rem;
+      color: var(--text-muted);
+      white-space: nowrap;
+      font-weight: 600;
+    }
+
+    .preset-row {
+      display: flex;
+      gap: 6px;
+      margin-top: 8px;
+      flex-wrap: wrap;
+    }
+
+    .yen-results-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 14px;
+    }
+
+    .yen-item {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 14px;
+    }
+
+    .yen-item-label {
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+    }
+
+    .yen-item-val {
+      font-size: 1.45rem;
+      font-weight: 800;
+      color: var(--yen);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .yen-item-sub {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    /* Tabs */
+    .tabs {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 14px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 10px;
+      flex-wrap: wrap;
+    }
+
+    .tab-btn {
+      background: transparent;
+      color: var(--text-muted);
+      border: 1px solid transparent;
+      padding: 8px 14px;
+    }
+
+    .tab-btn.active {
+      background: var(--surface-2);
+      color: var(--text);
+      border-color: var(--border);
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 2px 7px;
+      font-size: 0.75rem;
+      border-radius: 999px;
+      background: var(--bg);
+      color: var(--text);
+      margin-left: 6px;
+    }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 14px;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .toolbar-left, .toolbar-right {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .toolbar-left {
+      flex: 1;
+    }
+
+    .toolbar-left input {
+      max-width: 280px;
+    }
+
+    .toolbar-left select {
+      max-width: 270px;
+    }
+
+    .table-wrapper {
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      max-height: 620px;
+      overflow-y: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.88rem;
+      text-align: left;
+    }
+
+    thead th {
+      position: sticky;
+      top: 0;
+      background: var(--surface-2);
+      color: var(--text);
+      font-weight: 600;
+      padding: 11px 12px;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+      z-index: 1;
+    }
+
+    tbody td {
+      padding: 9px 12px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: middle;
+    }
+
+    tbody tr:hover {
+      background: rgba(255, 255, 255, 0.03);
+    }
+
+    .num {
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .pill {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.76rem;
+      font-weight: 600;
+    }
+
+    .pill-pc { background: rgba(56, 189, 248, 0.15); color: var(--primary); }
+    .pill-accountPC { background: rgba(167, 139, 250, 0.15); color: var(--accent); }
+    .pill-party { background: rgba(52, 211, 153, 0.15); color: var(--success); }
+    .pill-IMPORT { background: rgba(250, 204, 21, 0.15); color: var(--yen); }
+    .pill-over { background: rgba(251, 191, 36, 0.18); color: var(--warning); }
+    .pill-pass { background: rgba(56, 189, 248, 0.16); color: var(--primary); font-size: 0.72rem; margin-top: 2px; }
+
+    .log-tag {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 4px;
+      font-size: 0.76rem;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .tag-DISCARDED_DUP { background: rgba(248, 113, 113, 0.18); color: var(--danger); }
+    .tag-COVERED_BY_EVO { background: rgba(251, 146, 60, 0.18); color: #fb923c; }
+    .tag-PASSTHROUGH_EVO { background: rgba(56, 189, 248, 0.2); color: var(--primary); }
+    .tag-ALREADY_REGISTERED { background: rgba(52, 211, 153, 0.18); color: var(--success); }
+    .tag-NON_LEVEL { background: rgba(251, 191, 36, 0.18); color: var(--warning); }
+    .tag-DEX_IMPORT { background: rgba(250, 204, 21, 0.18); color: var(--yen); }
+    .tag-FINAL_STAGE { background: rgba(148, 163, 184, 0.18); color: var(--text-muted); }
+    .tag-WARNING { background: rgba(167, 139, 250, 0.18); color: var(--accent); }
+
+    .hidden {
+      display: none !important;
+    }
+
+    .chain-info {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      display: block;
+    }
+
+    /* =========================================================================
+       12-COLUMN POKÉDEX GRID STYLES
+       ========================================================================= */
+    .dex-summary-bar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px 16px;
+      margin-bottom: 14px;
+    }
+
+    .dex-stats {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 16px;
+      font-size: 0.9rem;
+      align-items: center;
+    }
+
+    .dex-progress-wrap {
+      width: 180px;
+      height: 8px;
+      background: var(--surface-2);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .dex-progress-fill {
+      height: 100%;
+      background: var(--success);
+      width: 0%;
+      transition: width 0.2s ease;
+    }
+
+    .dex-grid-scroll {
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px;
+      background: var(--bg);
+      max-height: 660px;
+      overflow-y: auto;
+    }
+
+    .dex-grid {
+      display: grid;
+      grid-template-columns: repeat(12, minmax(88px, 1fr));
+      gap: 6px;
+      min-width: 1120px;
+    }
+
+    .dex-cell {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 7px 6px;
+      cursor: pointer;
+      user-select: none;
+      transition: transform 0.08s ease, border-color 0.15s, background 0.15s;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      min-height: 58px;
+      position: relative;
+    }
+
+    .dex-cell:hover {
+      border-color: var(--primary);
+      transform: translateY(-1px);
+    }
+
+    .dex-cell.registered {
+      background: rgba(52, 211, 153, 0.15);
+      border-color: rgba(52, 211, 153, 0.65);
+    }
+
+    .dex-cell.registered:hover {
+      border-color: var(--success);
+    }
+
+    .dex-cell.pc-locked {
+      cursor: not-allowed;
+      border-color: rgba(56, 189, 248, 0.6);
+    }
+
+    .dex-cell.pc-locked:hover {
+      transform: none;
+      border-color: var(--primary);
+    }
+
+    .dex-cell-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.7rem;
+      color: var(--text-muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .dex-cell.registered .dex-cell-top {
+      color: var(--success);
+      font-weight: 700;
+    }
+
+    .dex-cell-name {
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      margin-top: 3px;
+    }
+
+    .dex-cell.registered .dex-cell-name {
+      color: var(--text);
+    }
+
+    .dex-pc-dot {
+      font-size: 0.62rem;
+      padding: 0 4px;
+      border-radius: 3px;
+      background: rgba(56, 189, 248, 0.2);
+      color: var(--primary);
+      font-weight: 700;
+    }
+
+    /* =========================================================================
+       MODAL FOR IMPORT ADD / REPLACE
+       ========================================================================= */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.78);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 1000;
+      padding: 20px;
+    }
+
+    .modal-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      max-width: 520px;
+      width: 100%;
+      padding: 22px;
+      box-shadow: 0 20px 45px rgba(0, 0, 0, 0.55);
+    }
+
+    .modal-box h3 {
+      font-size: 1.15rem;
+      color: var(--primary);
+      margin-bottom: 10px;
+    }
+
+    .modal-box p {
+      font-size: 0.92rem;
+      color: var(--text-muted);
+      margin-bottom: 14px;
+    }
+
+    .modal-summary {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 12px;
+      font-size: 0.86rem;
+      margin-bottom: 18px;
+      line-height: 1.6;
+    }
+
+    .modal-actions {
+      display: flex;
+      gap: 10px;
+      justify-content: flex-end;
+      flex-wrap: wrap;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>Pokédex Completion EXP Calculator</h1>
+        <p>Target-optimal EXP solver for <code>DEX.json</code> & <code>PC.json</code> • 12-Column Pokédex Tracker • Automatic <code>object_id</code> deduplication</p>
+      </div>
+    </header>
+
+    <!-- File Upload & Configuration Section -->
+    <div class="controls-grid">
+      <div class="card">
+        <h2>
+          <span>1. DEX.json (Auto / Override)</span>
+          <button type="button" class="btn-secondary btn-xs hidden" id="btnReloadDefaultDex" title="Reload default DEX.json from repository">
+            Reload Repo Default
+          </button>
+        </h2>
+        <label class="file-drop" id="dropDex">
+          <input type="file" id="fileDex" accept=".json,application/json" />
+          <strong>Click or drag DEX.json to override</strong>
+          <p>(monster.json dump obtained from the game: settings > Utilities > Dump Moddable Resources > Pokédex Data)</p>
+          <div class="file-status" id="statusDex">Loading default DEX.json from repository...</div>
+        </label>
+      </div>
+
+      <div class="card">
+        <h2>2. Load PC.json</h2>
+        <label class="file-drop" id="dropPc">
+          <input type="file" id="filePc" accept=".json,application/json" />
+          <strong>Click or drag PC.json here</strong>
+          <p>(monster.json dump obtained from the game: settings > Utilities > Dump Moddable Resources > Possessed Pokémon)</p>
+          <div class="file-status" id="statusPc">No file selected</div>
+        </label>
+      </div>
+
+      <div class="card">
+        <h2>3. Parameters & Start</h2>
+        <div class="config-row">
+          <div>
+            <label class="inline-label" for="otInput">OT Filter (Original Trainer)</label>
+            <input type="text" id="otInput" value="FlaProGmr" placeholder="e.g. FlaProGmr" />
+          </div>
+          <div class="btn-group">
+            <button class="btn-primary" id="btnRun" disabled>Calculate EXP</button>
+            <button class="btn-secondary" id="btnExportCsv" disabled>Export CSV</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="status-banner" id="banner"></div>
+
+    <!-- EXP KPI Results -->
+    <div class="kpi-grid hidden" id="kpiSection">
+      <div class="kpi-card kpi-primary">
+        <div class="kpi-title">First Unregistered Target EXP</div>
+        <div class="kpi-value" id="kpiNextExp">0</div>
+        <div class="kpi-sub">Total EXP to reach the first unregistered target (including passthrough stages)</div>
+      </div>
+
+      <div class="kpi-card kpi-accent">
+        <div class="kpi-title">Subsequent Unregistered Stages EXP</div>
+        <div class="kpi-value" id="kpiExtraExp">0</div>
+        <div class="kpi-sub">Extra EXP when both 2nd and 3rd stages are unregistered</div>
+      </div>
+
+      <div class="kpi-card kpi-success">
+        <div class="kpi-title">Overall EXP (Primary + Subsequent)</div>
+        <div class="kpi-value" id="kpiTotalExp">0</div>
+        <div class="kpi-sub" id="kpiSelectedCount">0 Pokémon selected for calculation</div>
+      </div>
+
+      <div class="kpi-card kpi-warning">
+        <div class="kpi-title">Events / Excluded Logged</div>
+        <div class="kpi-value" id="kpiLoggedCount">0</div>
+        <div class="kpi-sub" id="kpiLoggedBreakdown">0 registered • 0 covered/dup • 0 non-LEVEL</div>
+      </div>
+    </div>
+
+    <!-- Pokéyen Conversion Section -->
+    <div class="yen-card hidden" id="pokeyenSection">
+      <div class="yen-rate-box">
+        <h2>Pokéyen Conversion (¥)</h2>
+        <label class="inline-label" for="rateInput">Conversion rate</label>
+        <div class="rate-input-row">
+          <input type="number" id="rateInput" value="0.15" step="0.01" min="0" />
+          <span class="rate-unit">¥ / EXP</span>
+        </div>
+        <div class="preset-row">
+          <button type="button" class="btn-preset" data-rate="0.15">0.15 ¥</button>
+          <button type="button" class="btn-preset" data-rate="0.17">0.17 ¥</button>
+          <button type="button" class="btn-preset" data-rate="0.20">0.20 ¥</button>
+        </div>
+      </div>
+
+      <div class="yen-results-grid">
+        <div class="yen-item">
+          <div class="yen-item-label">First Target Cost</div>
+          <div class="yen-item-val" id="yenNextVal">0 ¥</div>
+          <div class="yen-item-sub" id="yenNextSub">0 EXP × 0.15 ¥</div>
+        </div>
+
+        <div class="yen-item">
+          <div class="yen-item-label">Subsequent Stages Cost</div>
+          <div class="yen-item-val" id="yenExtraVal">0 ¥</div>
+          <div class="yen-item-sub" id="yenExtraSub">0 EXP × 0.15 ¥</div>
+        </div>
+
+        <div class="yen-item">
+          <div class="yen-item-label">Total Overall Cost</div>
+          <div class="yen-item-val" id="yenTotalVal">0 ¥</div>
+          <div class="yen-item-sub" id="yenTotalSub">0 EXP × 0.15 ¥</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Main Tabs: 12-Col Pokédex Grid, Calculation, and Log -->
+    <div class="card hidden" id="resultsSection">
+      <div class="tabs">
+        <button class="tab-btn active" data-tab="tabDexGrid" id="tabBtnDexGrid">
+          Pokédex Grid (12 Cols) <span class="badge" id="badgeDexGrid">0/0</span>
+        </button>
+        <button class="tab-btn" data-tab="tabCalc" id="tabBtnCalc">
+          Pokémon in Calculation <span class="badge" id="badgeCalc">0</span>
+        </button>
+        <button class="tab-btn" data-tab="tabLog" id="tabBtnLog">
+          Events & Discarded Log <span class="badge" id="badgeLog">0</span>
+        </button>
+      </div>
+
+      <!-- TAB 0: 12-Column Pokédex Grid -->
+      <div id="tabDexGrid">
+        <div class="dex-summary-bar">
+          <div class="dex-stats">
+            <span>Registered: <strong style="color: var(--success);" id="dexRegCount">0</strong> / <strong id="dexTotalCount">0</strong> (<span id="dexRegPct">0%</span>)</span>
+            <span>Missing: <strong style="color: var(--warning);" id="dexMissingCount">0</strong></span>
+            <span style="font-size: 0.82rem; color: var(--primary);">PC (OT) Locked: <strong id="dexPcLockedCount">0</strong></span>
+            <div class="dex-progress-wrap" title="Pokédex Completion">
+              <div class="dex-progress-fill" id="dexProgressFill"></div>
+            </div>
+          </div>
+
+          <div class="toolbar-right">
+            <button type="button" class="btn-secondary" id="btnExportDexGrid" disabled>
+              Export Grid (.json)
+            </button>
+            <button type="button" class="btn-secondary" id="btnImportDexGrid" disabled>
+              Import Grid (.json)
+            </button>
+            <input type="file" id="fileImportDexGrid" accept=".json,application/json" class="hidden" />
+            <button type="button" class="btn-danger-outline" id="btnClearDexGrid" disabled title="Unmarks manually added entries; Pokémon owned in PC.json with your OT remain locked">
+              Clear Manual
+            </button>
+          </div>
+        </div>
+
+        <div class="toolbar">
+          <div class="toolbar-left">
+            <input type="text" id="searchDexGrid" placeholder="Search Pokédex by # or species name..." />
+            <select id="filterDexGrid">
+              <option value="ALL">Show: All Species</option>
+              <option value="REGISTERED">Show: Registered Only</option>
+              <option value="MISSING">Show: Unregistered (Missing) Only</option>
+              <option value="PC_LOCKED">Show: Owned in PC (OT Locked)</option>
+              <option value="MANUAL_REG">Show: Registered (Not in PC)</option>
+            </select>
+          </div>
+          <span style="font-size: 0.82rem; color: var(--text-muted);">
+            <code>PC 🔒</code> = Owned in PC.json with your OT (always registered) • Click other cells to toggle
+          </span>
+        </div>
+
+        <div class="dex-grid-scroll">
+          <div class="dex-grid" id="dexGridContainer"></div>
+        </div>
+      </div>
+
+      <!-- TAB 1: Calculation Table -->
+      <div id="tabCalc" class="hidden">
+        <div class="toolbar">
+          <div class="toolbar-left">
+            <input type="text" id="searchCalc" placeholder="Search species, evolution, or Box (e.g. Box 7)..." />
+            <select id="sortCalc">
+              <option value="expNextDesc">Sort: First Target EXP (descending)</option>
+              <option value="expNextAsc">Sort: First Target EXP (ascending)</option>
+              <option value="expExtraDesc">Sort: Subsequent Stages EXP (descending)</option>
+              <option value="posAsc">Sort: Position (Box / Slot)</option>
+              <option value="levelDesc">Sort: Current Level (descending)</option>
+              <option value="nameAsc">Sort: Species Name (A → Z)</option>
+            </select>
+          </div>
+          <span style="font-size: 0.84rem; color: var(--text-muted);" id="calcShowingInfo"></span>
+        </div>
+
+        <div class="table-wrapper">
+          <table>
+            <thead>
+              <tr>
+                <th>Base Species</th>
+                <th>Target Evolution</th>
+                <th>Position (Box / Slot)</th>
+                <th>EXP Curve</th>
+                <th class="num">Current Lv.</th>
+                <th class="num">Target Lv.</th>
+                <th class="num">Current EXP</th>
+                <th class="num">Target EXP</th>
+                <th class="num">First Target EXP</th>
+                <th class="num">Subsequent Stages EXP</th>
+              </tr>
+            </thead>
+            <tbody id="tbodyCalc"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- TAB 2: Log -->
+      <div id="tabLog" class="hidden">
+        <div class="toolbar">
+          <div class="toolbar-left">
+            <input type="text" id="searchLog" placeholder="Filter log by name, Box, or detail..." />
+            <select id="filterLogType">
+              <option value="ALL">All events (excluding final stages)</option>
+              <option value="ALL_WITH_FINAL">All events (including final stages)</option>
+              <option value="PASSTHROUGH_EVO">Only passthrough evolutions (via registered stage)</option>
+              <option value="COVERED_BY_EVO">Only excluded (cheaper specimen in PC)</option>
+              <option value="ALREADY_REGISTERED">Only all targets already registered</option>
+              <option value="DISCARDED_DUP">Only discarded duplicates</option>
+              <option value="NON_LEVEL">Only non-LEVEL evolutions</option>
+              <option value="DEX_IMPORT">Only Pokédex grid imports</option>
+              <option value="FINAL_STAGE">Only already final stage</option>
+              <option value="WARNING">Only warnings / anomalies</option>
+            </select>
+          </div>
+          <button class="btn-secondary" id="btnExportLog">Export Log (.txt)</button>
+        </div>
+
+        <div class="table-wrapper">
+          <table>
+            <thead>
+              <tr>
+                <th>Category</th>
+                <th>Species / Source</th>
+                <th>Position (Box / Slot)</th>
+                <th class="num">Level</th>
+                <th class="num">Current EXP</th>
+                <th>Detail</th>
+              </tr>
+            </thead>
+            <tbody id="tbodyLog"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Import Mode Modal (Add vs Replace) -->
+  <div class="modal-backdrop hidden" id="importModal">
+    <div class="modal-box">
+      <h3>Import Pokédex Grid</h3>
+      <p>Choose how you want to apply the imported Pokédex data to your current grid (species owned in <code>PC.json</code> with your OT always remain registered):</p>
+      <div class="modal-summary" id="importModalSummary"></div>
+      <div class="modal-actions">
+        <button type="button" class="btn-secondary" id="btnImportCancel">Cancel</button>
+        <button type="button" class="btn-success" id="btnImportAdd">Add (Merge)</button>
+        <button type="button" class="btn-warning" id="btnImportReplace">Replace Manual</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. EXP FORMULAS (floored results and EXP(1) = 0)
+    // =========================================================================
+    function calcExpForLevel(expTypeName, n) {
+      if (n <= 1) return 0;
+
+      const type = (expTypeName || "").trim().toLowerCase();
+      const n2 = n * n;
+      const n3 = n2 * n;
+
+      switch (type) {
+        case "erratic":
+          if (n < 50) {
+            return Math.floor((n3 * (100 - n)) / 50);
+          } else if (n < 68) {
+            return Math.floor((n3 * (150 - n)) / 100);
+          } else if (n < 98) {
+            const inner = Math.floor((1911 - 10 * n) / 3);
+            return Math.floor((n3 * inner) / 500);
+          } else {
+            return Math.floor((n3 * (160 - n)) / 100);
+          }
+
+        case "fast":
+          return Math.floor((4 * n3) / 5);
+
+        case "medium":
+        case "medium fast":
+          return Math.floor(n3);
+
+        case "parabolic":
+        case "medium slow":
+          return Math.max(0, Math.floor((6 * n3) / 5 - 15 * n2 + 100 * n - 140));
+
+        case "slow":
+          return Math.floor((5 * n3) / 4);
+
+        case "fluctating": // Typo present in PokéMMO DEX.json data
+        case "fluctuating":
+          if (n < 15) {
+            const inner = Math.floor((n + 1) / 3) + 24;
+            return Math.floor((n3 * inner) / 50);
+          } else if (n < 36) {
+            return Math.floor((n3 * (n + 14)) / 50);
+          } else {
+            const inner = Math.floor(n / 2) + 32;
+            return Math.floor((n3 * inner) / 50);
+          }
+
+        default:
+          throw new Error(`Unknown EXP curve: "${expTypeName}"`);
+      }
+    }
+
+    // =========================================================================
+    // 2. APPLICATION STATE & DOM REFERENCES
+    // =========================================================================
+    const DEFAULT_DEX_URL = "./DEX.json";
+
+    let dexMap = null;                 // Map<speciesNameLower, cleanEntry>
+    let dexByIdMap = null;             // Map<number, cleanEntry>
+    let dexSortedList = [];            // Sorted array of cleanEntry for the 12-col grid
+    let rawPcEntries = null;           // Deduplicated array from pc, accountPC, party
+    let defaultDexAvailable = false;
+    let isUsingCustomDex = false;
+
+    let registeredSet = new Set();     // Set<speciesNameLower> marked as registered in Pokédex
+    let pcOwnedSpeciesSet = new Set(); // Set<speciesNameLower> owned in PC.json with matching OT (mandatory registered)
+
+    let calcLogs = [];                 // Logs produced by runCalculation()
+    let importLogs = [];               // Persistent logs produced by Pokédex grid imports
+    let lastResults = [];
+    let lastTotals = { nextExp: 0, extraExp: 0, totalExp: 0 };
+    let hasCalculated = false;
+    let pendingImportData = null;
+
+    const fileDexInput = document.getElementById("fileDex");
+    const filePcInput = document.getElementById("filePc");
+    const statusDex = document.getElementById("statusDex");
+    const statusPc = document.getElementById("statusPc");
+    const btnReloadDefaultDex = document.getElementById("btnReloadDefaultDex");
+    const otInput = document.getElementById("otInput");
+    const btnRun = document.getElementById("btnRun");
+    const btnExportCsv = document.getElementById("btnExportCsv");
+    const btnExportLog = document.getElementById("btnExportLog");
+    const rateInput = document.getElementById("rateInput");
+    const banner = document.getElementById("banner");
+
+    const dexGridContainer = document.getElementById("dexGridContainer");
+    const btnExportDexGrid = document.getElementById("btnExportDexGrid");
+    const btnImportDexGrid = document.getElementById("btnImportDexGrid");
+    const fileImportDexGrid = document.getElementById("fileImportDexGrid");
+    const btnClearDexGrid = document.getElementById("btnClearDexGrid");
+
+    function showBanner(msg, type = "info") {
+      banner.textContent = msg;
+      banner.className = "status-banner" + (type === "error" ? " error" : type === "success" ? " success" : "");
+      banner.style.display = "block";
+    }
+
+    function hideBanner() {
+      banner.style.display = "none";
+    }
+
+    function formatMB(bytes) {
+      return (bytes / (1024 * 1024)).toFixed(2) + " MB";
+    }
+
+    function formatNum(num) {
+      return Number(num).toLocaleString("en-US");
+    }
+
+    function formatDexId(id) {
+      const n = Number(id);
+      if (!Number.isFinite(n)) return "#???";
+      return "#" + String(n).padStart(3, "0");
+    }
+
+    function formatPosition(source, rawSlot) {
+      if (source === "IMPORT") {
+        return { box: "-", boxSlot: "-", label: "Pokédex Import" };
+      }
+      const s = Number(rawSlot) || 0;
+      if (source === "party") {
+        return {
+          box: "-",
+          boxSlot: s + 1,
+          label: `Slot ${s + 1}`
+        };
+      }
+      const box = Math.floor(s / 60) + 1;
+      const boxSlot = (s % 60) + 1;
+      return {
+        box,
+        boxSlot,
+        label: `Box ${box}, Slot ${boxSlot}`
+      };
+    }
+
+    function switchTab(tabId) {
+      document.querySelectorAll(".tab-btn").forEach((b) => {
+        b.classList.toggle("active", b.getAttribute("data-tab") === tabId);
+      });
+      document.getElementById("tabDexGrid").classList.toggle("hidden", tabId !== "tabDexGrid");
+      document.getElementById("tabCalc").classList.toggle("hidden", tabId !== "tabCalc");
+      document.getElementById("tabLog").classList.toggle("hidden", tabId !== "tabLog");
+    }
+
+    function setupDropzone(dropEl, inputEl, handler) {
+      dropEl.addEventListener("dragover", (e) => {
+        e.preventDefault();
+        dropEl.classList.add("dragover");
+      });
+      dropEl.addEventListener("dragleave", () => dropEl.classList.remove("dragover"));
+      dropEl.addEventListener("drop", (e) => {
+        e.preventDefault();
+        dropEl.classList.remove("dragover");
+        if (e.dataTransfer.files && e.dataTransfer.files[0]) {
+          handler(e.dataTransfer.files[0]);
+        }
+      });
+      inputEl.addEventListener("change", (e) => {
+        if (e.target.files && e.target.files[0]) {
+          handler(e.target.files[0]);
+        }
+      });
+    }
+
+    function updateControlsState() {
+      const hasDex = Boolean(dexMap);
+      const hasPc = Boolean(rawPcEntries);
+      btnRun.disabled = !(hasDex && hasPc);
+      btnExportDexGrid.disabled = !hasDex;
+      btnImportDexGrid.disabled = !hasDex;
+      btnClearDexGrid.disabled = !hasDex;
+      btnReloadDefaultDex.classList.toggle("hidden", !(defaultDexAvailable && isUsingCustomDex));
+    }
+
+    // =========================================================================
+    // 3. FILE PARSING (DEFAULT & OVERRIDE DEX.json + PC.json)
+    // =========================================================================
+    function applyDexJsonText(text, sourceLabel, byteSize, t0, isCustomOverride) {
+      let parsed = JSON.parse(text);
+      const list = Array.isArray(parsed) ? parsed : Object.values(parsed);
+
+      const map = new Map();
+      const idMap = new Map();
+
+      for (let i = 0; i < list.length; i++) {
+        const item = list[i];
+        if (!item || !item.name) continue;
+        const key = item.name.trim().toLowerCase();
+
+        const cleanEntry = {
+          id: Number(item.id) || 0,
+          name: item.name.trim(),
+          exp_type_name: item.exp_type_name,
+          evolutions: Array.isArray(item.evolutions)
+            ? item.evolutions.map((ev) => ({
+                id: ev.id,
+                name: ev.name,
+                type: ev.type,
+                val: ev.val,
+                item_name: ev.item_name || null
+              }))
+            : []
+        };
+
+        if (!map.has(key)) {
+          map.set(key, cleanEntry);
+        } else {
+          const existing = map.get(key);
+          if (existing.evolutions.length === 0 && cleanEntry.evolutions.length > 0) {
+            map.set(key, cleanEntry);
+          }
+        }
+
+        if (cleanEntry.id > 0 && !idMap.has(cleanEntry.id)) {
+          idMap.set(cleanEntry.id, cleanEntry);
+        }
+      }
+
+      parsed = null;
+      dexMap = map;
+      dexByIdMap = idMap;
+      dexSortedList = Array.from(dexMap.values()).sort(
+        (a, b) => (a.id - b.id) || a.name.localeCompare(b.name)
+      );
+      isUsingCustomDex = isCustomOverride;
+
+      const dt = ((performance.now() - t0) / 1000).toFixed(2);
+      const sizeStr = byteSize > 0 ? ` (${formatMB(byteSize)})` : "";
+      statusDex.className = "file-status loaded";
+      statusDex.textContent = `✔ ${sourceLabel}${sizeStr} — ${formatNum(dexMap.size)} species indexed in ${dt}s`;
+
+      updateControlsState();
+      document.getElementById("resultsSection").classList.remove("hidden");
+
+      if (rawPcEntries) {
+        enforcePcOwnedInDex(!hasCalculated);
+        if (hasCalculated) {
+          runCalculation(false);
+        }
+      } else {
+        renderDexGrid();
+      }
+      updateLogBadge();
+    }
+
+    async function loadDefaultDexFromRepo(manualTrigger = false) {
+      if (manualTrigger) hideBanner();
+      statusDex.className = "file-status";
+      statusDex.textContent = "Loading default DEX.json from repository...";
+      const t0 = performance.now();
+
+      try {
+        const response = await fetch(DEFAULT_DEX_URL);
+        if (!response.ok) {
+          throw new Error(`HTTP ${response.status}`);
+        }
+        const text = await response.text();
+        const byteSize = new Blob([text]).size;
+
+        defaultDexAvailable = true;
+        fileDexInput.value = "";
+        applyDexJsonText(text, "DEX.json (repo default)", byteSize, t0, false);
+
+        if (manualTrigger) {
+          showBanner("Default DEX.json from repository restored.", "success");
+        }
+      } catch (err) {
+        defaultDexAvailable = false;
+        if (!dexMap) {
+          statusDex.className = "file-status";
+          statusDex.textContent = "Default DEX.json not found in repo — upload DEX.json manually above";
+        }
+        updateControlsState();
+      }
+    }
+
+    async function loadDexFile(file) {
+      hideBanner();
+      statusDex.className = "file-status";
+      statusDex.textContent = `Loading ${file.name} (${formatMB(file.size)})...`;
+
+      await new Promise((r) => setTimeout(r, 30));
+      const t0 = performance.now();
+
+      try {
+        const text = await file.text();
+        applyDexJsonText(text, `${file.name} (custom override)`, file.size, t0, true);
+        showBanner(`Custom DEX.json loaded (${file.name}), overriding repository default.`, "success");
+      } catch (err) {
+        statusDex.textContent = `File read error: ${err.message}`;
+        showBanner(`Error parsing DEX.json: ${err.message}`, "error");
+        updateControlsState();
+      }
+    }
+
+    async function loadPcFile(file) {
+      hideBanner();
+      statusPc.className = "file-status";
+      statusPc.textContent = `Loading ${file.name} (${formatMB(file.size)})...`;
+
+      await new Promise((r) => setTimeout(r, 30));
+      const t0 = performance.now();
+
+      try {
+        const text = await file.text();
+        let parsed = JSON.parse(text);
+
+        const sources = ["pc", "accountPC", "party"];
+        const compact = [];
+        const seenObjectIds = new Set();
+        let skippedClones = 0;
+
+        for (const src of sources) {
+          const arr = Array.isArray(parsed[src]) ? parsed[src] : [];
+          for (let i = 0; i < arr.length; i++) {
+            const p = arr[i];
+            if (!p) continue;
+
+            if (p.object_id) {
+              const oid = String(p.object_id);
+              if (seenObjectIds.has(oid)) {
+                skippedClones++;
+                continue;
+              }
+              seenObjectIds.add(oid);
+            }
+
+            compact.push({
+              source: src,
+              slot: p.slot ?? i,
+              ot: p.ot ?? "",
+              species_name: (p.species_name || p.name || "").trim(),
+              level: Number(p.level) || 1,
+              experience: Number(p.experience) || 0,
+              shiny: Boolean(p.shiny),
+              alpha: Boolean(p.alpha)
+            });
+          }
+        }
+
+        parsed = null;
+        rawPcEntries = compact;
+
+        const dt = ((performance.now() - t0) / 1000).toFixed(2);
+        statusPc.className = "file-status loaded";
+        statusPc.textContent = `✔ ${file.name} (${formatMB(file.size)}) — ${formatNum(rawPcEntries.length)} unique Pokémon (${formatNum(skippedClones)} object_id clones ignored) in ${dt}s`;
+
+        updateControlsState();
+
+        if (dexMap) {
+          enforcePcOwnedInDex(true);
+        }
+      } catch (err) {
+        rawPcEntries = null;
+        statusPc.textContent = `File read error: ${err.message}`;
+        showBanner(`Error parsing PC.json: ${err.message}`, "error");
+        updateControlsState();
+      }
+    }
+
+    setupDropzone(document.getElementById("dropDex"), fileDexInput, loadDexFile);
+    setupDropzone(document.getElementById("dropPc"), filePcInput, loadPcFile);
+    btnReloadDefaultDex.addEventListener("click", () => loadDefaultDexFromRepo(true));
+
+    // =========================================================================
+    // 4. 12-COLUMN POKÉDEX GRID LOGIC (INVARIANT: OT-OWNED IN PC = REGISTERED)
+    // =========================================================================
+    function enforcePcOwnedInDex(notify = false) {
+      if (!dexMap) return;
+      const targetOt = otInput.value.trim();
+      pcOwnedSpeciesSet.clear();
+
+      let newlyAdded = 0;
+      if (rawPcEntries && targetOt) {
+        for (const p of rawPcEntries) {
+          if (p.ot === targetOt && p.species_name) {
+            const key = p.species_name.toLowerCase();
+            if (dexMap.has(key)) {
+              pcOwnedSpeciesSet.add(key);
+              if (!registeredSet.has(key)) {
+                registeredSet.add(key);
+                newlyAdded++;
+              }
+            }
+          }
+        }
+      }
+
+      renderDexGrid();
+
+      if (notify) {
+        showBanner(
+          `Pokédex Grid synced with PC.json (OT "${targetOt}"): ${formatNum(pcOwnedSpeciesSet.size)} owned species locked as registered (${formatNum(newlyAdded)} newly added).`,
+          "success"
+        );
+      }
+    }
+
+    function updateDexStats() {
+      const total = dexSortedList.length;
+      const reg = registeredSet.size;
+      const missing = Math.max(0, total - reg);
+      const pct = total > 0 ? ((reg / total) * 100).toFixed(1) : "0.0";
+
+      document.getElementById("dexRegCount").textContent = formatNum(reg);
+      document.getElementById("dexTotalCount").textContent = formatNum(total);
+      document.getElementById("dexRegPct").textContent = `${pct}%`;
+      document.getElementById("dexMissingCount").textContent = formatNum(missing);
+      document.getElementById("dexPcLockedCount").textContent = formatNum(pcOwnedSpeciesSet.size);
+      document.getElementById("dexProgressFill").style.width = `${pct}%`;
+      document.getElementById("badgeDexGrid").textContent = `${formatNum(reg)}/${formatNum(total)}`;
+    }
+
+    function renderDexGrid() {
+      if (!dexSortedList || dexSortedList.length === 0) return;
+
+      const query = document.getElementById("searchDexGrid").value.trim().toLowerCase();
+      const filterMode = document.getElementById("filterDexGrid").value;
+
+      const filtered = dexSortedList.filter((entry) => {
+        const key = entry.name.toLowerCase();
+        const isReg = registeredSet.has(key);
+        const inPc = pcOwnedSpeciesSet.has(key);
+
+        if (filterMode === "REGISTERED" && !isReg) return false;
+        if (filterMode === "MISSING" && isReg) return false;
+        if (filterMode === "PC_LOCKED" && !inPc) return false;
+        if (filterMode === "MANUAL_REG" && (!isReg || inPc)) return false;
+
+        if (!query) return true;
+        const idStr = String(entry.id);
+        const paddedId = formatDexId(entry.id).toLowerCase();
+        return (
+          key.includes(query) ||
+          idStr.includes(query) ||
+          paddedId.includes(query)
+        );
+      });
+
+      dexGridContainer.innerHTML = filtered
+        .map((entry) => {
+          const key = entry.name.toLowerCase();
+          const isReg = registeredSet.has(key);
+          const inPc = pcOwnedSpeciesSet.has(key);
+          const pcBadge = inPc
+            ? `<span class="dex-pc-dot" title="Owned in PC.json with your OT (locked as registered)">PC 🔒</span>`
+            : "";
+          const checkIcon = isReg && !inPc ? "✔" : "";
+          const tooltip = inPc
+            ? `${formatDexId(entry.id)} ${entry.name} — Owned in PC.json with your OT (locked as registered)`
+            : `${formatDexId(entry.id)} ${entry.name} — ${isReg ? "Registered (click to unmark)" : "Missing (click to register)"}`;
+
+          return `
+            <div class="dex-cell ${isReg ? "registered" : ""} ${inPc ? "pc-locked" : ""}" data-species="${escapeHtml(key)}" title="${escapeHtml(tooltip)}">
+              <div class="dex-cell-top">
+                <span>${formatDexId(entry.id)}</span>
+                <span>${pcBadge} ${checkIcon}</span>
+              </div>
+              <div class="dex-cell-name">${escapeHtml(entry.name)}</div>
+            </div>
+          `;
+        })
+        .join("");
+
+      updateDexStats();
+    }
+
+    dexGridContainer.addEventListener("click", (e) => {
+      const cell = e.target.closest(".dex-cell");
+      if (!cell) return;
+
+      const speciesKey = cell.getAttribute("data-species");
+      if (!speciesKey) return;
+
+      if (pcOwnedSpeciesSet.has(speciesKey)) {
+        const entry = dexMap.get(speciesKey);
+        const targetOt = otInput.value.trim();
+        showBanner(
+          `${entry ? entry.name : speciesKey} cannot be unmarked: you own at least one specimen with OT "${targetOt}" in PC.json, so it must be registered in your Pokédex.`,
+          "info"
+        );
+        return;
+      }
+
+      const filterMode = document.getElementById("filterDexGrid").value;
+
+      if (registeredSet.has(speciesKey)) {
+        registeredSet.delete(speciesKey);
+        cell.classList.remove("registered");
+      } else {
+        registeredSet.add(speciesKey);
+        cell.classList.add("registered");
+      }
+
+      if (filterMode !== "ALL") {
+        renderDexGrid();
+      } else {
+        const entry = dexMap.get(speciesKey);
+        const isReg = registeredSet.has(speciesKey);
+        const topEl = cell.querySelector(".dex-cell-top");
+        if (topEl && entry) {
+          topEl.innerHTML = `<span>${formatDexId(entry.id)}</span><span>${isReg ? "✔" : ""}</span>`;
+        }
+        updateDexStats();
+      }
+
+      if (hasCalculated) {
+        runCalculation(false);
+      }
+    });
+
+    btnExportDexGrid.addEventListener("click", () => {
+      if (!dexMap) return;
+      const registeredList = dexSortedList
+        .filter((entry) => registeredSet.has(entry.name.toLowerCase()))
+        .map((entry) => ({
+          id: entry.id,
+          name: entry.name
+        }));
+
+      const payload = {
+        format: "pokemmo-pokedex-grid-v1",
+        exportedAt: new Date().toISOString(),
+        ot: otInput.value.trim(),
+        totalSpeciesInDex: dexSortedList.length,
+        totalRegistered: registeredList.length,
+        registered: registeredList
+      };
+
+      downloadTextFile(
+        JSON.stringify(payload, null, 2),
+        "pokedex_registered_grid.json",
+        "application/json;charset=utf-8;"
+      );
+    });
+
+    btnImportDexGrid.addEventListener("click", () => {
+      fileImportDexGrid.value = "";
+      fileImportDexGrid.click();
+    });
+
+    fileImportDexGrid.addEventListener("change", async (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file || !dexMap) return;
+
+      try {
+        const text = await file.text();
+        const parsed = JSON.parse(text);
+
+        let rawItems = [];
+        if (Array.isArray(parsed)) {
+          rawItems = parsed;
+        } else if (parsed && Array.isArray(parsed.registered)) {
+          rawItems = parsed.registered;
+        } else if (parsed && typeof parsed === "object") {
+          rawItems = Object.entries(parsed)
+            .filter(([, val]) => val === true || val === 1)
+            .map(([key]) => key);
+        } else {
+          throw new Error("Unrecognized JSON structure for Pokédex import.");
+        }
+
+        const validMatchedMap = new Map();
+        const unknownItems = [];
+        let duplicateInFileCount = 0;
+
+        for (const item of rawItems) {
+          let resolvedEntry = null;
+          let rawLabel = "";
+
+          if (typeof item === "string") {
+            rawLabel = item.trim();
+            resolvedEntry = dexMap.get(rawLabel.toLowerCase()) || null;
+          } else if (typeof item === "number") {
+            rawLabel = `#${item}`;
+            resolvedEntry = dexByIdMap.get(item) || null;
+          } else if (item && typeof item === "object") {
+            if (item.name) {
+              rawLabel = String(item.name).trim();
+              resolvedEntry = dexMap.get(rawLabel.toLowerCase()) || null;
+            }
+            if (!resolvedEntry && item.id !== undefined) {
+              rawLabel = rawLabel || `#${item.id}`;
+              resolvedEntry = dexByIdMap.get(Number(item.id)) || null;
+            }
+          }
+
+          if (!resolvedEntry) {
+            if (rawLabel) unknownItems.push(rawLabel);
+            continue;
+          }
+
+          const key = resolvedEntry.name.toLowerCase();
+          if (validMatchedMap.has(key)) {
+            duplicateInFileCount++;
+          } else {
+            validMatchedMap.set(key, resolvedEntry);
+          }
+        }
+
+        pendingImportData = {
+          fileName: file.name,
+          validEntries: Array.from(validMatchedMap.values()).sort((a, b) => a.id - b.id),
+          unknownItems,
+          duplicateInFileCount
+        };
+
+        document.getElementById("importModalSummary").innerHTML = `
+          <div><strong>File:</strong> ${escapeHtml(file.name)}</div>
+          <div><strong>Valid species found:</strong> <span style="color: var(--success); font-weight: 700;">${formatNum(pendingImportData.validEntries.length)}</span></div>
+          <div><strong>Currently registered in grid:</strong> ${formatNum(registeredSet.size)} (${formatNum(pcOwnedSpeciesSet.size)} locked from PC.json)</div>
+          ${duplicateInFileCount > 0 ? `<div><strong>Duplicate entries in file ignored:</strong> ${formatNum(duplicateInFileCount)}</div>` : ""}
+          ${unknownItems.length > 0 ? `<div style="color: var(--warning);"><strong>Unknown / unmatched entries:</strong> ${formatNum(unknownItems.length)} (${escapeHtml(unknownItems.slice(0, 8).join(", "))}${unknownItems.length > 8 ? "..." : ""})</div>` : ""}
+        `;
+
+        document.getElementById("importModal").classList.remove("hidden");
+      } catch (err) {
+        showBanner(`Error reading Pokédex import file: ${err.message}`, "error");
+      }
+    });
+
+    function closeImportModal() {
+      document.getElementById("importModal").classList.add("hidden");
+      pendingImportData = null;
+    }
+
+    function executeDexImport(mode) {
+      if (!pendingImportData) return;
+      const { fileName, validEntries, unknownItems, duplicateInFileCount } = pendingImportData;
+
+      const previousSize = registeredSet.size;
+      let removedCount = 0;
+      let preservedPcCount = 0;
+
+      if (mode === "REPLACE") {
+        const incomingKeys = new Set(validEntries.map((e) => e.name.toLowerCase()));
+        for (const existingKey of registeredSet) {
+          if (!incomingKeys.has(existingKey)) {
+            if (pcOwnedSpeciesSet.has(existingKey)) {
+              preservedPcCount++;
+            } else {
+              removedCount++;
+            }
+          }
+        }
+        registeredSet.clear();
+        for (const pcKey of pcOwnedSpeciesSet) {
+          registeredSet.add(pcKey);
+        }
+      }
+
+      const newlyAddedNames = [];
+      let alreadyPresentCount = 0;
+
+      for (const entry of validEntries) {
+        const key = entry.name.toLowerCase();
+        if (registeredSet.has(key)) {
+          alreadyPresentCount++;
+        } else {
+          registeredSet.add(key);
+          newlyAddedNames.push(`${formatDexId(entry.id)} ${entry.name}`);
+        }
+      }
+
+      const previewNames =
+        newlyAddedNames.length > 0
+          ? newlyAddedNames.slice(0, 25).join(", ") +
+            (newlyAddedNames.length > 25 ? ` ... (+${newlyAddedNames.length - 25} more)` : "")
+          : "none";
+
+      const detailParts = [
+        `Mode: ${mode} | File: "${fileName}"`,
+        `Valid in file: ${validEntries.length}`,
+        `Newly registered: ${newlyAddedNames.length}`,
+        `Already registered: ${alreadyPresentCount}`
+      ];
+
+      if (mode === "REPLACE") {
+        detailParts.push(`Manual entries removed (from ${previousSize}): ${removedCount}`);
+        if (preservedPcCount > 0) {
+          detailParts.push(`PC-owned (OT) species kept locked: ${preservedPcCount}`);
+        }
+      }
+      if (duplicateInFileCount > 0) {
+        detailParts.push(`Duplicates in file: ${duplicateInFileCount}`);
+      }
+      if (unknownItems.length > 0) {
+        detailParts.push(`Unmatched entries (${unknownItems.length}): [${unknownItems.join(", ")}]`);
+      }
+      detailParts.push(`Added species: [${previewNames}]`);
+
+      importLogs.unshift({
+        type: "DEX_IMPORT",
+        species: `${fileName} (${mode})`,
+        source: "IMPORT",
+        slot: 0,
+        level: validEntries.length,
+        experience: registeredSet.size,
+        detail: detailParts.join(" • ")
+      });
+
+      closeImportModal();
+      renderDexGrid();
+      updateLogBadge();
+      renderLogTable();
+
+      showBanner(
+        `Pokédex Import (${mode}) complete: +${formatNum(newlyAddedNames.length)} newly registered, ${formatNum(alreadyPresentCount)} already present${mode === "REPLACE" ? `, ${formatNum(removedCount)} manual removed` : ""}${unknownItems.length > 0 ? `, ${formatNum(unknownItems.length)} unknown` : ""}. Check the Log tab for full details.`,
+        "success"
+      );
+
+      if (hasCalculated) {
+        runCalculation(false);
+      }
+    }
+
+    document.getElementById("btnImportCancel").addEventListener("click", closeImportModal);
+    document.getElementById("btnImportAdd").addEventListener("click", () => executeDexImport("ADD"));
+    document.getElementById("btnImportReplace").addEventListener("click", () => executeDexImport("REPLACE"));
+
+    btnClearDexGrid.addEventListener("click", () => {
+      const manualCount = Math.max(0, registeredSet.size - pcOwnedSpeciesSet.size);
+      if (manualCount === 0) {
+        showBanner(
+          `No manual registrations to clear (${formatNum(pcOwnedSpeciesSet.size)} species are locked because you own them in PC.json with your OT).`,
+          "info"
+        );
+        return;
+      }
+      if (!confirm(`Unmark ${manualCount} manually registered Pokémon? (${pcOwnedSpeciesSet.size} species owned in PC.json with your OT will stay locked as registered.)`)) {
+        return;
+      }
+      registeredSet = new Set(pcOwnedSpeciesSet);
+      renderDexGrid();
+      if (hasCalculated) {
+        runCalculation(false);
+      }
+    });
+
+    otInput.addEventListener("change", () => {
+      if (dexMap && rawPcEntries) {
+        enforcePcOwnedInDex(false);
+        if (hasCalculated) {
+          runCalculation(false);
+        }
+      }
+    });
+
+    // =========================================================================
+    // 5. TARGET-OPTIMAL EXP CALCULATION ENGINE (WITH PASSTHROUGH COMPARISON)
+    // =========================================================================
+    function buildEvolutionPathsForSpecimen(poke, startDex, logs) {
+      const paths = [];
+      let hitLevel100Cap = false;
+
+      function dfs(currentDex, currentLevel, currentExp, stepsSoFar, visitedKeys) {
+        const levelEvos = (currentDex.evolutions || []).filter((e) => e && e.type === "LEVEL" && e.name);
+        for (const ev of levelEvos) {
+          const nextKey = ev.name.toLowerCase();
+          if (visitedKeys.has(nextKey)) continue;
+
+          const nextDex = dexMap.get(nextKey);
+          if (!nextDex) continue;
+
+          if (currentLevel >= 100) {
+            hitLevel100Cap = true;
+            continue;
+          }
+
+          const evoReqLevel = Number(ev.val);
+          const alreadyReached = currentLevel >= evoReqLevel;
+          const targetLevel = alreadyReached ? currentLevel + 1 : evoReqLevel;
+          const expType = currentDex.exp_type_name || startDex.exp_type_name;
+
+          const targetExp = calcExpForLevel(expType, targetLevel);
+          const stepExp = Math.max(0, targetExp - currentExp);
+          const prevCumExp = stepsSoFar.length > 0 ? stepsSoFar[stepsSoFar.length - 1].cumExp : 0;
+          const cumExp = prevCumExp + stepExp;
+
+          const stepObj = {
+            fromSpecies: currentDex.name,
+            toSpecies: nextDex.name,
+            toSpeciesKey: nextKey,
+            evoReqLevel,
+            alreadyReached,
+            fromLevel: currentLevel,
+            toLevel: targetLevel,
+            fromExp: currentExp,
+            targetExp,
+            stepExp,
+            cumExp
+          };
+
+          const newSteps = [...stepsSoFar, stepObj];
+          paths.push({
+            poke,
+            startDex,
+            dexEntry: startDex,
+            targetSpecies: nextDex.name,
+            targetSpeciesKey: nextKey,
+            steps: newSteps,
+            cumExp
+          });
+
+          const nextVisited = new Set(visitedKeys);
+          nextVisited.add(nextKey);
+          dfs(nextDex, targetLevel, targetExp, newSteps, nextVisited);
+        }
+      }
+
+      dfs(startDex, poke.level, poke.experience, [], new Set([startDex.name.toLowerCase()]));
+
+      if (paths.length === 0 && hitLevel100Cap) {
+        logs.push({
+          type: "WARNING",
+          species: startDex.name,
+          source: poke.source,
+          slot: poke.slot,
+          level: poke.level,
+          experience: poke.experience,
+          detail: `${startDex.name} is already at Lv. 100: unable to level up further to trigger evolution.`
+        });
+      }
+
+      return paths;
+    }
+
+    function areSameBranchPaths(stepsA, stepsB) {
+      const minLen = Math.min(stepsA.length, stepsB.length);
+      for (let i = 0; i < minLen; i++) {
+        if (stepsA[i].toSpeciesKey !== stepsB[i].toSpeciesKey) {
+          return false;
+        }
+      }
+      return true;
+    }
+
+    function runCalculation(switchToCalcTab = true) {
+      if (!dexMap || !rawPcEntries) return;
+      if (switchToCalcTab) hideBanner();
+
+      const targetOt = otInput.value.trim();
+      if (!targetOt) {
+        showBanner("Please enter a valid value for the OT filter.", "error");
+        return;
+      }
+
+      enforcePcOwnedInDex(false);
+
+      try {
+        const results = [];
+        const logs = [];
+
+        const owned = rawPcEntries.filter((p) => p.ot === targetOt);
+
+        if (owned.length === 0) {
+          showBanner(`No Pokémon found in PC.json with OT "${targetOt}".`, "error");
+          return;
+        }
+
+        // 1. Validate each owned specimen and enumerate all its LEVEL evolution paths
+        const specimenRecords = [];
+        const candidatesByTarget = new Map(); // Map<targetSpeciesKey, Array<pathCandidate>>
+
+        for (let i = 0; i < owned.length; i++) {
+          const poke = owned[i];
+          const dexEntry = dexMap.get(poke.species_name.toLowerCase());
+
+          if (!dexEntry) {
+            logs.push({
+              type: "WARNING",
+              species: poke.species_name,
+              source: poke.source,
+              slot: poke.slot,
+              level: poke.level,
+              experience: poke.experience,
+              detail: `Species "${poke.species_name}" not found in DEX.json.`
+            });
+            continue;
+          }
+
+          const allEvos = dexEntry.evolutions || [];
+          if (allEvos.length === 0) {
+            logs.push({
+              type: "FINAL_STAGE",
+              species: dexEntry.name,
+              source: poke.source,
+              slot: poke.slot,
+              level: poke.level,
+              experience: poke.experience,
+              detail: `Already at final evolutionary stage (no evolutions in DEX.json).`
+            });
+            continue;
+          }
+
+          const directLevelEvos = allEvos.filter((ev) => ev.type === "LEVEL");
+          if (directLevelEvos.length === 0) {
+            const evoDesc = allEvos
+              .map((ev) => `${ev.name} [${ev.type}${ev.item_name ? " - " + ev.item_name : ev.val ? " (" + ev.val + ")" : ""}]`)
+              .join(", ");
+
+            logs.push({
+              type: "NON_LEVEL",
+              species: dexEntry.name,
+              source: poke.source,
+              slot: poke.slot,
+              level: poke.level,
+              experience: poke.experience,
+              detail: `Non-EXP/LEVEL-based evolution (${evoDesc}) — excluded from calculation.`
+            });
+            continue;
+          }
+
+          const allPaths = buildEvolutionPathsForSpecimen(poke, dexEntry, logs);
+          const unregPaths = allPaths.filter((p) => !registeredSet.has(p.targetSpeciesKey));
+
+          const rec = {
+            id: i,
+            poke,
+            dexEntry,
+            allPaths,
+            unregPaths,
+            assignedSteps: null
+          };
+          specimenRecords.push(rec);
+
+          for (const path of unregPaths) {
+            path.rec = rec;
+            if (!candidatesByTarget.has(path.targetSpeciesKey)) {
+              candidatesByTarget.set(path.targetSpeciesKey, []);
+            }
+            candidatesByTarget.get(path.targetSpeciesKey).push(path);
+          }
+        }
+
+        // 2. Sort candidates per unregistered target by lowest cumulative EXP first
+        for (const candList of candidatesByTarget.values()) {
+          candList.sort((a, b) => {
+            if (a.cumExp !== b.cumExp) return a.cumExp - b.cumExp;
+            if (a.steps.length !== b.steps.length) return a.steps.length - b.steps.length;
+            return (b.poke.experience - a.poke.experience) || (a.rec.id - b.rec.id);
+          });
+        }
+
+        // 3. Assign the cheapest specimen to each unregistered target
+        const sortedTargets = Array.from(candidatesByTarget.entries()).sort(
+          (a, b) => a[1][0].cumExp - b[1][0].cumExp
+        );
+
+        const winningCandidateByTarget = new Map();
+
+        for (const [targetKey, candList] of sortedTargets) {
+          for (const cand of candList) {
+            const existingSteps = cand.rec.assignedSteps;
+            if (!existingSteps) {
+              cand.rec.assignedSteps = cand.steps;
+              winningCandidateByTarget.set(targetKey, cand);
+              break;
+            } else if (areSameBranchPaths(existingSteps, cand.steps)) {
+              if (cand.steps.length > existingSteps.length) {
+                cand.rec.assignedSteps = cand.steps;
+              }
+              winningCandidateByTarget.set(targetKey, cand);
+              break;
+            }
+          }
+        }
+
+        // 4. Build calculation rows & detailed logs for every specimen
+        for (const rec of specimenRecords) {
+          const { poke, dexEntry, allPaths, unregPaths, assignedSteps } = rec;
+
+          // Case A: Specimen was selected to cover at least one unregistered target
+          if (assignedSteps && assignedSteps.length > 0) {
+            const firstUnregIdx = assignedSteps.findIndex(
+              (st) => !registeredSet.has(st.toSpeciesKey)
+            );
+            const primaryStep = assignedSteps[firstUnregIdx];
+            const finalStep = assignedSteps[assignedSteps.length - 1];
+
+            const expNeededNext = primaryStep.cumExp;
+            const expExtraStages = Math.max(0, finalStep.cumExp - primaryStep.cumExp);
+
+            const skippedIntermediateNames = assignedSteps
+              .slice(0, firstUnregIdx)
+              .map((st) => st.toSpecies);
+
+            const chainSteps = [];
+            for (let sIdx = firstUnregIdx + 1; sIdx < assignedSteps.length; sIdx++) {
+              const st = assignedSteps[sIdx];
+              const regTag = registeredSet.has(st.toSpeciesKey) ? " [registered]" : "";
+              chainSteps.push(
+                `${st.fromSpecies} (Lv.${st.fromLevel}) → ${st.toSpecies}${regTag} (Lv.${st.toLevel}): +${formatNum(st.stepExp)}`
+              );
+            }
+
+            if (skippedIntermediateNames.length > 0) {
+              const stepBreakdown = assignedSteps
+                .slice(0, firstUnregIdx + 1)
+                .map(
+                  (st) =>
+                    `${st.fromSpecies} (Lv.${st.fromLevel}) → ${st.toSpecies}${registeredSet.has(st.toSpeciesKey) ? " [registered]" : ""} (Lv.${st.toLevel}): +${formatNum(st.stepExp)}`
+                )
+                .join(" → ");
+
+              logs.push({
+                type: "PASSTHROUGH_EVO",
+                species: dexEntry.name,
+                source: poke.source,
+                slot: poke.slot,
+                level: poke.level,
+                experience: poke.experience,
+                detail: `Intermediate evolution ${skippedIntermediateNames.join(", ")} already registered in Pokédex; ${dexEntry.name} kept in calculation targeting ${primaryStep.toSpecies} directly (${stepBreakdown} | Total: ${formatNum(expNeededNext)} EXP).`
+              });
+            }
+
+            results.push({
+              species: dexEntry.name,
+              evoName: primaryStep.toSpecies,
+              viaRegisteredStages: skippedIntermediateNames,
+              evoReqLevel: primaryStep.evoReqLevel,
+              alreadyReached: primaryStep.alreadyReached,
+              source: poke.source,
+              slot: poke.slot,
+              expType: dexEntry.exp_type_name,
+              currentLevel: poke.level,
+              targetLevel: primaryStep.toLevel,
+              currentExp: poke.experience,
+              targetExp: primaryStep.targetExp,
+              expNeededNext,
+              expExtraStages,
+              chainSteps
+            });
+            continue;
+          }
+
+          // Case B: All reachable LEVEL evolutions are already registered
+          if (allPaths.length > 0 && unregPaths.length === 0) {
+            const allTargetNames = [...new Set(allPaths.map((p) => p.targetSpecies))].join(", ");
+            logs.push({
+              type: "ALREADY_REGISTERED",
+              species: dexEntry.name,
+              source: poke.source,
+              slot: poke.slot,
+              level: poke.level,
+              experience: poke.experience,
+              detail: `All reachable LEVEL evolutions already registered in Pokédex (${allTargetNames}) — no longer a target.`
+            });
+            continue;
+          }
+
+          // Case C: Had unregistered targets, but another specimen with your OT covered them with less EXP
+          if (unregPaths.length > 0) {
+            const bestPathForThis = [...unregPaths].sort((a, b) => a.cumExp - b.cumExp)[0];
+            const winner = winningCandidateByTarget.get(bestPathForThis.targetSpeciesKey);
+
+            const skippedIntermediates = bestPathForThis.steps
+              .slice(0, -1)
+              .filter((st) => registeredSet.has(st.toSpeciesKey))
+              .map((st) => st.toSpecies);
+
+            if (winner) {
+              const winnerSpeciesName = winner.startDex.name;
+              const wPos = formatPosition(winner.poke.source, winner.poke.slot);
+              const isSameSpecies = winnerSpeciesName.toLowerCase() === dexEntry.name.toLowerCase();
+
+              if (!isSameSpecies || skippedIntermediates.length > 0) {
+                const viaText =
+                  skippedIntermediates.length > 0
+                    ? `intermediate ${skippedIntermediates.join(", ")} is already registered, and `
+                    : "";
+
+                logs.push({
+                  type: "COVERED_BY_EVO",
+                  species: dexEntry.name,
+                  source: poke.source,
+                  slot: poke.slot,
+                  level: poke.level,
+                  experience: poke.experience,
+                  detail: `${dexEntry.name} excluded: ${viaText}target ${bestPathForThis.targetSpecies} requires less EXP using your ${winnerSpeciesName} (OT: ${targetOt}) in ${winner.poke.source} (${wPos.label}, Lv.${winner.poke.level}: ${formatNum(winner.cumExp)} EXP vs ${formatNum(bestPathForThis.cumExp)} EXP from this ${dexEntry.name}).`
+                });
+              } else {
+                logs.push({
+                  type: "DISCARDED_DUP",
+                  species: dexEntry.name,
+                  source: poke.source,
+                  slot: poke.slot,
+                  level: poke.level,
+                  experience: poke.experience,
+                  detail: `Duplicate ${dexEntry.name} discarded: target ${bestPathForThis.targetSpecies} already covered by your ${winnerSpeciesName} in ${winner.poke.source} (${wPos.label}, Lv.${winner.poke.level}, EXP ${formatNum(winner.poke.experience)} — needs ${formatNum(winner.cumExp)} EXP vs ${formatNum(bestPathForThis.cumExp)} EXP).`
+                });
+              }
+            }
+          }
+        }
+
+        lastResults = results;
+        calcLogs = logs;
+        hasCalculated = true;
+
+        updateDashboard(switchToCalcTab);
+      } catch (err) {
+        showBanner(`Error during calculation: ${err.message}`, "error");
+        console.error(err);
+      }
+    }
+
+    // =========================================================================
+    // 6. UI, POKÉYEN, TABLES & LOG UPDATES
+    // =========================================================================
+    function getAllLogs() {
+      return [...importLogs, ...calcLogs];
+    }
+
+    function updateLogBadge() {
+      const allLogs = getAllLogs();
+      const relevantLogCount = allLogs.filter((l) => l.type !== "FINAL_STAGE").length;
+      document.getElementById("badgeLog").textContent = formatNum(relevantLogCount);
+      return relevantLogCount;
+    }
+
+    function getConversionRate() {
+      const val = parseFloat(String(rateInput.value).replace(",", "."));
+      return Number.isFinite(val) && val >= 0 ? val : 0;
+    }
+
+    function updatePokeyenSection() {
+      const rate = getConversionRate();
+      const yenNext = Math.round(lastTotals.nextExp * rate);
+      const yenExtra = Math.round(lastTotals.extraExp * rate);
+      const yenTotal = Math.round(lastTotals.totalExp * rate);
+
+      document.getElementById("yenNextVal").textContent = `${formatNum(yenNext)} ¥`;
+      document.getElementById("yenNextSub").textContent = `${formatNum(lastTotals.nextExp)} EXP × ${rate} ¥`;
+
+      document.getElementById("yenExtraVal").textContent = `${formatNum(yenExtra)} ¥`;
+      document.getElementById("yenExtraSub").textContent = `${formatNum(lastTotals.extraExp)} EXP × ${rate} ¥`;
+
+      document.getElementById("yenTotalVal").textContent = `${formatNum(yenTotal)} ¥`;
+      document.getElementById("yenTotalSub").textContent = `${formatNum(lastTotals.totalExp)} EXP × ${rate} ¥`;
+    }
+
+    function updateDashboard(switchToCalcTab = true) {
+      let totalNextExp = 0;
+      let totalExtraExp = 0;
+
+      for (const r of lastResults) {
+        totalNextExp += r.expNeededNext;
+        totalExtraExp += r.expExtraStages;
+      }
+
+      lastTotals = {
+        nextExp: totalNextExp,
+        extraExp: totalExtraExp,
+        totalExp: totalNextExp + totalExtraExp
+      };
+
+      const regExcludedCount = calcLogs.filter((l) => l.type === "ALREADY_REGISTERED").length;
+      const coveredOrDupCount = calcLogs.filter(
+        (l) => l.type === "DISCARDED_DUP" || l.type === "COVERED_BY_EVO"
+      ).length;
+      const nonLevelCount = calcLogs.filter((l) => l.type === "NON_LEVEL").length;
+      const relevantLogCount = updateLogBadge();
+
+      document.getElementById("kpiNextExp").textContent = formatNum(totalNextExp);
+      document.getElementById("kpiExtraExp").textContent = formatNum(totalExtraExp);
+      document.getElementById("kpiTotalExp").textContent = formatNum(lastTotals.totalExp);
+      document.getElementById("kpiSelectedCount").textContent = `${formatNum(lastResults.length)} Pokémon selected for calculation`;
+      document.getElementById("kpiLoggedCount").textContent = formatNum(relevantLogCount);
+      document.getElementById("kpiLoggedBreakdown").textContent =
+        `${formatNum(regExcludedCount)} registered • ${formatNum(coveredOrDupCount)} covered/dup • ${formatNum(nonLevelCount)} non-LEVEL`;
+
+      document.getElementById("badgeCalc").textContent = formatNum(lastResults.length);
+
+      document.getElementById("kpiSection").classList.remove("hidden");
+      document.getElementById("pokeyenSection").classList.remove("hidden");
+      document.getElementById("resultsSection").classList.remove("hidden");
+      btnExportCsv.disabled = lastResults.length === 0;
+
+      updatePokeyenSection();
+      renderCalcTable();
+      renderLogTable();
+
+      if (switchToCalcTab) {
+        switchTab("tabCalc");
+      }
+    }
+
+    function renderCalcTable() {
+      const query = document.getElementById("searchCalc").value.trim().toLowerCase();
+      const sortBy = document.getElementById("sortCalc").value;
+
+      let filtered = lastResults.filter((r) => {
+        if (!query) return true;
+        const posLabel = formatPosition(r.source, r.slot).label.toLowerCase();
+        const viaLabel = (r.viaRegisteredStages || []).join(" ").toLowerCase();
+        return (
+          r.species.toLowerCase().includes(query) ||
+          r.evoName.toLowerCase().includes(query) ||
+          viaLabel.includes(query) ||
+          r.source.toLowerCase().includes(query) ||
+          posLabel.includes(query)
+        );
+      });
+
+      filtered.sort((a, b) => {
+        switch (sortBy) {
+          case "expNextDesc": return b.expNeededNext - a.expNeededNext;
+          case "expNextAsc": return a.expNeededNext - b.expNeededNext;
+          case "expExtraDesc": return b.expExtraStages - a.expExtraStages;
+          case "posAsc":
+            if (a.source !== b.source) return a.source.localeCompare(b.source);
+            return a.slot - b.slot;
+          case "levelDesc": return b.currentLevel - a.currentLevel;
+          case "nameAsc": return a.species.localeCompare(b.species);
+          default: return 0;
+        }
+      });
+
+      document.getElementById("calcShowingInfo").textContent =
+        `Showing ${formatNum(filtered.length)} of ${formatNum(lastResults.length)} Pokémon`;
+
+      const tbody = document.getElementById("tbodyCalc");
+      tbody.innerHTML = filtered
+        .map((r) => {
+          const pos = formatPosition(r.source, r.slot);
+
+          const viaBadge =
+            r.viaRegisteredStages && r.viaRegisteredStages.length > 0
+              ? `<span class="pill pill-pass" title="Intermediate stage already registered in Pokédex">via ${escapeHtml(r.viaRegisteredStages.join(" → "))} (registered)</span>`
+              : "";
+
+          const levelNote = r.alreadyReached
+            ? `<span class="pill pill-over" title="Evolution level (${r.evoReqLevel}) already reached: needs +1 level">Lv. ${r.currentLevel} (≥${r.evoReqLevel})</span>`
+            : `<strong>Lv. ${r.currentLevel}</strong>`;
+
+          const chainHtml =
+            r.chainSteps.length > 0
+              ? `<span class="chain-info">${r.chainSteps.join(" → ")}</span>`
+              : "";
+
+          return `
+            <tr>
+              <td><strong>${escapeHtml(r.species)}</strong></td>
+              <td>
+                <strong>${escapeHtml(r.evoName)}</strong>
+                <span class="chain-info">(Target Lv.${r.targetLevel}${r.viaRegisteredStages.length > 0 ? "" : `, Evo req: Lv.${r.evoReqLevel}`})</span>
+                ${viaBadge}
+              </td>
+              <td title="Raw JSON slot: ${r.slot}">
+                <span class="pill pill-${r.source}">${r.source}</span>
+                <span style="color:var(--text-muted)">${pos.label}</span>
+              </td>
+              <td>${escapeHtml(r.expType)}</td>
+              <td class="num">${levelNote}</td>
+              <td class="num">Lv. ${r.targetLevel}</td>
+              <td class="num">${formatNum(r.currentExp)}</td>
+              <td class="num">${formatNum(r.targetExp)}</td>
+              <td class="num" style="color: var(--primary); font-weight: 700;">${formatNum(r.expNeededNext)}</td>
+              <td class="num" style="color: var(--accent); font-weight: 600;">
+                ${formatNum(r.expExtraStages)}
+                ${chainHtml}
+              </td>
+            </tr>
+          `;
+        })
+        .join("");
+    }
+
+    function renderLogTable() {
+      const query = document.getElementById("searchLog").value.trim().toLowerCase();
+      const filterType = document.getElementById("filterLogType").value;
+      const allLogs = getAllLogs();
+
+      const filtered = allLogs.filter((l) => {
+        if (filterType === "ALL" && l.type === "FINAL_STAGE") return false;
+        if (filterType !== "ALL" && filterType !== "ALL_WITH_FINAL" && l.type !== filterType) {
+          return false;
+        }
+        if (!query) return true;
+        const posLabel = formatPosition(l.source, l.slot).label.toLowerCase();
+        return (
+          l.species.toLowerCase().includes(query) ||
+          l.detail.toLowerCase().includes(query) ||
+          l.source.toLowerCase().includes(query) ||
+          posLabel.includes(query)
+        );
+      });
+
+      const labelMap = {
+        PASSTHROUGH_EVO: "PASSTHROUGH EVO",
+        COVERED_BY_EVO: "COVERED BY EVO",
+        DISCARDED_DUP: "DISCARDED (DUPLICATE)",
+        ALREADY_REGISTERED: "ALREADY REGISTERED",
+        NON_LEVEL: "NON-LEVEL",
+        DEX_IMPORT: "POKÉDEX IMPORT",
+        FINAL_STAGE: "FINAL STAGE",
+        WARNING: "WARNING"
+      };
+
+      const tbody = document.getElementById("tbodyLog");
+      tbody.innerHTML = filtered
+        .map((l) => {
+          const pos = formatPosition(l.source, l.slot);
+          const lvCol = l.source === "IMPORT" ? `${formatNum(l.level)} valid` : `Lv. ${l.level}`;
+          const expCol = l.source === "IMPORT" ? `${formatNum(l.experience)} total` : formatNum(l.experience);
+          return `
+            <tr>
+              <td><span class="log-tag tag-${l.type}">${labelMap[l.type] || l.type}</span></td>
+              <td><strong>${escapeHtml(l.species)}</strong></td>
+              <td title="${l.source === "IMPORT" ? "Pokédex JSON Import" : `Raw JSON slot: ${l.slot}`}">
+                <span class="pill pill-${l.source}">${l.source}</span>
+                <span style="color:var(--text-muted)">${pos.label}</span>
+              </td>
+              <td class="num">${lvCol}</td>
+              <td class="num">${expCol}</td>
+              <td>${escapeHtml(l.detail)}</td>
+            </tr>
+          `;
+        })
+        .join("");
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    // =========================================================================
+    // 7. EVENT LISTENERS, TABS, EXPORT & BOOTSTRAP
+    // =========================================================================
+    btnRun.addEventListener("click", () => runCalculation(true));
+
+    rateInput.addEventListener("input", updatePokeyenSection);
+    document.querySelectorAll(".btn-preset").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        rateInput.value = btn.getAttribute("data-rate");
+        updatePokeyenSection();
+      });
+    });
+
+    document.getElementById("searchDexGrid").addEventListener("input", renderDexGrid);
+    document.getElementById("filterDexGrid").addEventListener("change", renderDexGrid);
+    document.getElementById("searchCalc").addEventListener("input", renderCalcTable);
+    document.getElementById("sortCalc").addEventListener("change", renderCalcTable);
+    document.getElementById("searchLog").addEventListener("input", renderLogTable);
+    document.getElementById("filterLogType").addEventListener("change", renderLogTable);
+
+    document.querySelectorAll(".tab-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        switchTab(btn.getAttribute("data-tab"));
+      });
+    });
+
+    // Export results CSV
+    btnExportCsv.addEventListener("click", () => {
+      if (lastResults.length === 0) return;
+      const rate = getConversionRate();
+      const headers = [
+        "Species",
+        "Target_Evolution",
+        "Via_Registered_Stages",
+        "Source",
+        "Box",
+        "Box_Slot",
+        "Raw_Slot",
+        "EXP_Curve",
+        "Current_Level",
+        "Target_Level",
+        "Current_EXP",
+        "Target_EXP",
+        "First_Target_EXP",
+        "Subsequent_Stages_EXP",
+        "Rate_Yen_EXP",
+        "Pokeyen_First_Target",
+        "Pokeyen_Total_Chain"
+      ];
+
+      const rows = lastResults.map((r) => {
+        const pos = formatPosition(r.source, r.slot);
+        return [
+          `"${r.species}"`,
+          `"${r.evoName}"`,
+          `"${(r.viaRegisteredStages || []).join(" -> ")}"`,
+          r.source,
+          pos.box,
+          pos.boxSlot,
+          r.slot,
+          `"${r.expType}"`,
+          r.currentLevel,
+          r.targetLevel,
+          r.currentExp,
+          r.targetExp,
+          r.expNeededNext,
+          r.expExtraStages,
+          rate,
+          Math.round(r.expNeededNext * rate),
+          Math.round((r.expNeededNext + r.expExtraStages) * rate)
+        ];
+      });
+
+      const csvContent = [headers.join(","), ...rows.map((row) => row.join(","))].join("\n");
+      downloadTextFile(csvContent, "pokedex_exp_calculation.csv", "text/csv;charset=utf-8;");
+    });
+
+    // Export Log as TXT
+    btnExportLog.addEventListener("click", () => {
+      const allLogs = getAllLogs();
+      if (allLogs.length === 0) return;
+      const lines = allLogs.map((l) => {
+        const pos = formatPosition(l.source, l.slot);
+        return `[${l.type}] ${l.species} (${l.source} - ${pos.label}, Lv.${l.level}, EXP ${l.experience}) -> ${l.detail}`;
+      });
+      downloadTextFile(lines.join("\n"), "pokedex_exp_log.txt", "text/plain;charset=utf-8;");
+    });
+
+    function downloadTextFile(content, filename, mimeType) {
+      const blob = new Blob([content], { type: mimeType });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    // Automatically load default DEX.json from the repository on startup
+    loadDefaultDexFromRepo(false);
+  </script>
+</body>
+</html>
